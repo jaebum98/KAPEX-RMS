@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "typeinfo": "cpp",
+        "ostream": "cpp",
+        "unordered_map": "cpp"
+    }
+}

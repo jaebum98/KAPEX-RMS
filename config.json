@@ -1,0 +1,129 @@
+{
+  "tcpPort": 443,
+  "httpsPort": 80,
+  "janus": {
+    "wsPort": 8989,
+    "mountPointId": 1
+  },
+  "location_maps": {
+    "Hallway -> Meeting room1 #1": {
+      "from": "Hallway",
+      "to": "Meeting room1",
+      "via": { "x": 2.16, "y": -6.24, "yaw": -1.6237 },
+      "x": 2.06,
+      "y": -8.13,
+      "z": 0.0,
+      "yaw": 1.5179,
+      "oriz": 0.68816,
+      "oriw": 0.725559
+    },
+    "Hallway -> Meeting room1 #2": {
+      "from": "Hallway",
+      "to": "Meeting room1",
+      "via": { "x": 14.12, "y": -6.44, "yaw": -1.6886 },
+      "x": 13.92,
+      "y": -8.13,
+      "z": 0.0,
+      "yaw": 1.453,
+      "oriz": 0.664257,
+      "oriw": 0.747504
+    },
+    "Hallway -> Meeting room2 #1": {
+      "from": "Hallway",
+      "to": "Meeting room2",
+      "via": { "x": 17.31, "y": -6.44, "yaw": -1.5708 },
+      "x": 17.31,
+      "y": -8.33,
+      "z": 0.0,
+      "yaw": 1.5708,
+      "oriz": 0.707108,
+      "oriw": 0.707105
+    },
+    "Hallway -> Meeting room2 #2": {
+      "from": "Hallway",
+      "to": "Meeting room2",
+      "via": { "x": 27.28, "y": -6.34, "yaw": -1.671 },
+      "x": 27.08,
+      "y": -8.33,
+      "z": 0.0,
+      "yaw": 1.4706,
+      "oriz": 0.67081,
+      "oriw": 0.74163
+    },
+    "Hallway -> Laboratory #1": {
+      "from": "Hallway",
+      "to": "Laboratory",
+      "via": { "x": 30.97, "y": -6.04, "yaw": 0.1113 },
+      "x": 32.76,
+      "y": -5.84,
+      "z": 0.0,
+      "yaw": -3.0303,
+      "oriz": -0.998452,
+      "oriw": 0.055618
+    },
+    "Hallway -> Laboratory #2": {
+      "from": "Hallway",
+      "to": "Laboratory",
+      "via": { "x": 30.37, "y": 5.62, "yaw": 0.0436 },
+      "x": 32.66,
+      "y": 5.72,
+      "z": 0.0,
+      "yaw": -3.098,
+      "oriz": -0.999762,
+      "oriw": 0.021795
+    },
+    "Lobby -> Hallway #1": {
+      "from": "Lobby",
+      "to": "Hallway",
+      "via": { "x": -0.14, "y": -0.56, "yaw": 0.0 },
+      "x": 1.66,
+      "y": -0.56,
+      "z": 0.0,
+      "yaw": 3.1416,
+      "oriz": 1.0,
+      "oriw": -0.000004
+    },
+    "Lobby -> Hallway #2": {
+      "from": "Lobby",
+      "to": "Hallway",
+      "via": { "x": -0.34, "y": -6.14, "yaw": 0.1049 },
+      "x": 1.56,
+      "y": -5.94,
+      "z": 0.0,
+      "yaw": -3.0367,
+      "oriz": -0.998625,
+      "oriw": 0.052422
+    },
+    "Lounge -> Hallway #1": {
+      "from": "Lounge",
+      "to": "Hallway",
+      "via": { "x": 20.9, "y": -3.85, "yaw": -1.5708 },
+      "x": 20.9,
+      "y": -5.54,
+      "z": 0.0,
+      "yaw": 1.5708,
+      "oriz": 0.707108,
+      "oriw": 0.707105
+    }
+  },
+  "_comments": {
+    "tcpPort": "ROStoTCP가 접속하는 RMS TCP 포트입니다. ROStoTCP 설정의 port와 같은 값으로 지정합니다.",
+    "httpsPort": "브라우저가 RMS 대시보드와 Socket.IO에 접속하는 HTTPS 포트입니다. 접속 URL의 포트를 이 값에 맞춥니다.",
+    "janus": "대시보드의 영상 페이지가 Janus에 접속할 때 사용하는 설정입니다.",
+    "janus.wsPort": "브라우저가 시그널링에 사용하는 Janus WSS 포트입니다. Janus WebSocket 설정의 wss_port와 맞춥니다.",
+    "janus.mountPointId": "브라우저가 시청하는 카메라 스트림의 번호입니다. Janus Streaming 설정의 id와 맞춥니다.",
+    "location_maps": "저장 목적지 목록입니다. 각 키는 대시보드 버튼과 자동완성에 표시되는 목적지 이름입니다.",
+    "location_maps.<이름>.x": "ROS 2 map 프레임에서 목적지의 X 좌표입니다. 단위는 m입니다.",
+    "location_maps.<이름>.y": "ROS 2 map 프레임에서 목적지의 Y 좌표입니다. 단위는 m입니다.",
+    "location_maps.<이름>.z": "ROS 2 map 프레임에서 목적지의 높이입니다. 단위는 m이며, 바닥 높이 기준으로 목표를 주는 경우 보통 0입니다.",
+    "location_maps.<이름>.oriz": "목표 방향 쿼터니언의 Z 성분입니다. 평면 방향이 yaw 라디안이면 sin(yaw / 2)입니다.",
+    "location_maps.<이름>.oriw": "목표 방향 쿼터니언의 W 성분입니다. 평면 방향이 yaw 라디안이면 cos(yaw / 2)입니다.",
+    "location_maps.<이름>.from": "경로의 출발지 이름을 기록하는 보조 항목입니다.",
+    "location_maps.<이름>.to": "경로의 도착지 이름을 기록하는 보조 항목입니다.",
+    "location_maps.<이름>.via": "경유점 위치와 방향을 기록하는 보조 항목입니다. 현재 RMS는 목적지의 x, y, z, oriz, oriw로 단일 목표를 전송합니다.",
+    "location_maps.<이름>.via.x": "경유점 위치의 X 좌표 기록입니다. 단위는 m입니다.",
+    "location_maps.<이름>.via.y": "경유점 위치의 Y 좌표 기록입니다. 단위는 m입니다.",
+    "location_maps.<이름>.via.yaw": "경유점의 평면 방향을 기록하는 항목입니다. 단위는 rad입니다.",
+    "location_maps.<이름>.yaw": "목적지의 평면 방향을 라디안으로 기록하는 보조 항목입니다. 전송할 목표 방향에는 oriz와 oriw를 사용합니다."
+  }
+}

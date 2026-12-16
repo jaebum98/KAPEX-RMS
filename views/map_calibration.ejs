@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map Calibration</title>
+  <style>
+    :root {
+      --bg: #080c10;
+      --panel: #121922;
+      --panel-2: #0e151d;
+      --line: #263545;
+      --text: #edf5fb;
+      --muted: #8b9aa8;
+      --accent: #37b8ff;
+      --good: #19c37d;
+      --warn: #ffb020;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 1180px;
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    .shell {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 58px 1fr;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: #0b1118;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #2e9fd5;
+      border-radius: 6px;
+      background: #102432;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .layout {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .viewport {
+      position: relative;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #070a0e;
+    }
+
+    #scene {
+      width: 100%;
+      height: 100%;
+      min-height: 640px;
+    }
+
+    .hud {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill {
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border: 1px solid #294052;
+      border-radius: 6px;
+      background: rgba(11, 17, 24, 0.86);
+      color: #dbe7ef;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warn);
+    }
+
+    .dot.ready { background: var(--good); }
+
+    .side {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      min-width: 0;
+    }
+
+    .panel-head {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: 8px 8px 0 0;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    input {
+      width: 100%;
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid #304253;
+      border-radius: 6px;
+      color: var(--text);
+      background: #0b1118;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      height: 34px;
+      border: 1px solid #345066;
+      border-radius: 6px;
+      color: var(--text);
+      background: #142230;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #173047;
+    }
+
+    .primary {
+      border-color: #2e9fd5;
+      background: #12304a;
+    }
+
+    .danger {
+      border-color: #725040;
+      background: #2b1d18;
+    }
+
+    .keys {
+      display: grid;
+      gap: 7px;
+      color: #d9e4ec;
+      font-size: 12px;
+    }
+
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    kbd {
+      min-width: 34px;
+      height: 22px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 7px;
+      border: 1px solid #34495c;
+      border-radius: 5px;
+      background: #0b1219;
+      color: #f1f7fb;
+      font-size: 11px;
+      font-family: Arial, sans-serif;
+    }
+
+    .readout {
+      margin: 0;
+      padding: 10px;
+      overflow: auto;
+      border: 1px solid #2a3c4c;
+      border-radius: 6px;
+      background: #090f15;
+      color: #d8f7e6;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .log {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      max-height: 210px;
+      color: #c9d5dd;
+      font-size: 12px;
+    }
+
+    .log-line {
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="title">
+        <div class="mark">3D</div>
+        <div>
+          <h1>GLB / GlobalMap PCD Calibration</h1>
+          <div class="sub">L8 1F map alignment tool</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="copyTop" class="primary">Copy</button>
+        <button id="saveTop">Save</button>
+        <button onclick="location.href='/'">Dashboard</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="viewport">
+        <div id="scene"></div>
+        <div class="hud">
+          <div class="pill"><span id="modelDot" class="dot"></span><span id="modelStatus">Loading GLB</span></div>
+          <div class="pill"><span id="pcdDot" class="dot"></span><span id="pcdStatus">Loading PCD</span></div>
+          <div class="pill"><span id="robotDot" class="dot"></span><span id="robotStatus">No live pose</span></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Alignment</h2>
+            <span class="sub">localStorage key: humanoidMapAlignment</span>
+          </div>
+          <div class="panel-body">
+            <div class="grid">
+              <div class="field">
+                <label for="offsetX">offset.x</label>
+                <input id="offsetX" type="number" step="0.01">
+              </div>
+              <div class="field">
+                <label for="offsetY">offset.y</label>
+                <input id="offsetY" type="number" step="0.01">
+              </div>
+              <div class="field">
+                <label for="offsetZ">offset.z</label>
+                <input id="offsetZ" type="number" step="0.01">
+              </div>
+              <div class="field">
+                <label for="yaw">yaw(rad)</label>
+                <input id="yaw" type="number" step="0.001">
+              </div>
+              <div class="field">
+                <label for="scale">scale</label>
+                <input id="scale" type="number" step="0.001">
+              </div>
+              <div class="field">
+                <label for="step">move step</label>
+                <input id="step" type="number" step="0.01">
+              </div>
+            </div>
+            <div class="buttons">
+              <button id="applyBtn" class="primary">Apply</button>
+              <button id="saveBtn">Save</button>
+              <button id="resetBtn" class="danger">Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Keyboard</h2>
+            <span class="sub">Shift x5 / Alt x0.2</span>
+          </div>
+          <div class="panel-body keys">
+            <div class="key-row"><span>move x</span><span><kbd>Left</kbd> <kbd>Right</kbd></span></div>
+            <div class="key-row"><span>move z</span><span><kbd>Up</kbd> <kbd>Down</kbd></span></div>
+            <div class="key-row"><span>move y</span><span><kbd>R</kbd> <kbd>F</kbd></span></div>
+            <div class="key-row"><span>yaw</span><span><kbd>Q</kbd> <kbd>E</kbd></span></div>
+            <div class="key-row"><span>scale</span><span><kbd>Z</kbd> <kbd>X</kbd></span></div>
+            <div class="key-row"><span>save / copy</span><span><kbd>S</kbd> <kbd>C</kbd></span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Output</h2>
+            <span id="copyState" class="sub">ready</span>
+          </div>
+          <div class="panel-body">
+            <pre id="output" class="readout"></pre>
+            <div id="log" class="log"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { PCDLoader } from "three/addons/loaders/PCDLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const mapPreview = <%- JSON.stringify(mapPreview) %>;
+    const robotModelUrl = <%- JSON.stringify(robotModelUrl) %>;
+
+    // 메인 대시보드와 공유하는 브라우저 저장 키입니다.
+    const STORAGE_KEY = "humanoidMapAlignment";
+    const ROBOT_HEADING_OFFSET = 0;
+    const ROBOT_VISUAL_HEIGHT_OFFSET = -1.5;
+    const DEFAULT_ALIGNMENT = {
+      scale: 1,
+      yaw: 0,
+      offset: { x: -14, y: 0, z: -1.3 }
+    };
+    const state = {
+      offset: new THREE.Vector3(
+        DEFAULT_ALIGNMENT.offset.x,
+        DEFAULT_ALIGNMENT.offset.y,
+        DEFAULT_ALIGNMENT.offset.z
+      ),
+      yaw: DEFAULT_ALIGNMENT.yaw,
+      scale: DEFAULT_ALIGNMENT.scale,
+      step: 0.1,
+      yawStep: 0.01,
+      scaleStep: 0.005,
+      modelCenter: new THREE.Vector3(0, 0, 0)
+    };
+
+    const robotPose = { x: 0, y: 0, z: 0, ori: 0, active: false };
+    const inputs = {
+      offsetX: document.getElementById("offsetX"),
+      offsetY: document.getElementById("offsetY"),
+      offsetZ: document.getElementById("offsetZ"),
+      yaw: document.getElementById("yaw"),
+      scale: document.getElementById("scale"),
+      step: document.getElementById("step")
+    };
+
+    const sceneHost = document.getElementById("scene");
+    const modelDot = document.getElementById("modelDot");
+    const pcdDot = document.getElementById("pcdDot");
+    const robotDot = document.getElementById("robotDot");
+    const modelStatus = document.getElementById("modelStatus");
+    const pcdStatus = document.getElementById("pcdStatus");
+    const robotStatus = document.getElementById("robotStatus");
+    const output = document.getElementById("output");
+    const copyState = document.getElementById("copyState");
+    const log = document.getElementById("log");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a0e);
+
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.01, 3000);
+    camera.up.set(0, 0, -1);
+    camera.position.set(52, 38, 48);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    sceneHost.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    scene.add(new THREE.AxesHelper(8));
+    scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x1d2630, 2.2));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+    keyLight.position.set(24, 40, 26);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x72c8ff, 1.0);
+    fillLight.position.set(-28, 16, -24);
+    scene.add(fillLight);
+
+    let modelRoot = null;
+    let pcdPoints = null;
+    let pcdRawPositions = null;
+
+    const robotMarker = createRobotMarker();
+    robotMarker.visible = false;
+    scene.add(robotMarker);
+
+    loadSavedAlignment();
+    syncInputs();
+    updateOutput();
+    initScene();
+    initSocket();
+
+    document.getElementById("applyBtn").addEventListener("click", applyInputs);
+    document.getElementById("saveBtn").addEventListener("click", saveAlignment);
+    document.getElementById("saveTop").addEventListener("click", saveAlignment);
+    document.getElementById("copyTop").addEventListener("click", copyAlignment);
+    document.getElementById("resetBtn").addEventListener("click", resetAlignment);
+    Object.values(inputs).forEach((input) => input.addEventListener("change", applyInputs));
+
+    window.addEventListener("keydown", handleKeyboard);
+    window.addEventListener("resize", resizeScene);
+
+    function initScene() {
+      const gltfLoader = new GLTFLoader();
+      loadRobotModel();
+
+      gltfLoader.load(
+        "/models/" + mapPreview.model + "?v=" + mapPreview.revision,
+        (gltf) => {
+          modelRoot = gltf.scene;
+          scene.add(modelRoot);
+          normalizeModel(modelRoot);
+          modelDot.classList.add("ready");
+          modelStatus.textContent = "GLB ready";
+          addLog("GLB loaded");
+          updateAllTransforms();
+        },
+        undefined,
+        (error) => {
+          modelStatus.textContent = "GLB failed";
+          addLog("GLB load failed: " + error.message);
+        }
+      );
+
+      const pcdLoader = new PCDLoader();
+      pcdLoader.load(
+        "/models/GlobalMap_sample_120k.pcd",
+        (points) => {
+          pcdPoints = points;
+          const positions = points.geometry.getAttribute("position");
+          // 보정값을 바꿀 때마다 원본 PCD 좌표에 적용합니다.
+          pcdRawPositions = new Float32Array(positions.array);
+          points.material = new THREE.PointsMaterial({
+            color: 0x19c37d,
+            size: 0.045,
+            transparent: true,
+            opacity: 0.52,
+            depthWrite: false
+          });
+          scene.add(points);
+          pcdDot.classList.add("ready");
+          pcdStatus.textContent = "PCD ready";
+          addLog("GlobalMap_sample_120k.pcd loaded");
+          updateAllTransforms();
+        },
+        undefined,
+        (error) => {
+          pcdStatus.textContent = "PCD failed";
+          addLog("PCD load failed: " + error.message);
+        }
+      );
+
+      resizeScene();
+      animate();
+    }
+
+    function normalizeModel(root) {
+      const box = new THREE.Box3().setFromObject(root);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxSize = Math.max(size.x, size.y, size.z) || 1;
+
+      state.modelCenter.copy(center);
+      root.position.sub(center);
+
+      const distance = Math.max(16, maxSize * 0.78);
+      camera.up.set(0, 0, -1);
+      camera.position.set(0, distance, 0);
+      camera.near = Math.max(0.01, maxSize / 1000);
+      camera.far = maxSize * 10;
+      camera.updateProjectionMatrix();
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function initSocket() {
+      const socket = io();
+      socket.on("message", (msg) => {
+        try {
+          const data = JSON.parse(msg);
+          if (data.lk !== "g1" && data.lk !== "kapex") return;
+          if (data.pose_valid === false) {
+            robotPose.active = false;
+            robotDot.classList.remove("ready");
+            robotStatus.textContent = "No live map pose";
+            updateRobotMarker();
+            return;
+          }
+          robotPose.x = Number(data.px || 0) / 1000;
+          robotPose.y = Number(data.py || 0) / 1000;
+          robotPose.z = Number(data.pz || 0) / 1000;
+          robotPose.ori = Number(data.ori || 0) / 1000;
+          robotPose.active = true;
+          robotDot.classList.add("ready");
+          robotStatus.textContent = `${data.lk} ${robotPose.x.toFixed(2)}, ${robotPose.y.toFixed(2)}`;
+          updateRobotMarker();
+        } catch (error) {
+          return;
+        }
+      });
+    }
+
+    function createRobotMarker() {
+      const group = new THREE.Group();
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.72, 0.42, 32),
+        new THREE.MeshStandardMaterial({ color: 0xfff1a8, emissive: 0x473900, metalness: 0.12, roughness: 0.24 })
+      );
+      body.position.y = 0.28;
+      group.add(body);
+
+      const direction = new THREE.Mesh(
+        new THREE.ConeGeometry(0.34, 1.32, 3),
+        new THREE.MeshStandardMaterial({ color: 0xff4d5e, emissive: 0x551018 })
+      );
+      direction.rotation.z = -Math.PI / 2;
+      direction.position.set(1.22, 0.38, 0);
+      group.add(direction);
+
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.32, 0.05, 10, 72),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 })
+      );
+      outerRing.rotation.x = Math.PI / 2;
+      outerRing.position.y = 0.06;
+      group.add(outerRing);
+
+      const innerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.88, 0.032, 8, 64),
+        new THREE.MeshBasicMaterial({ color: 0x35b7ff, transparent: true, opacity: 0.9 })
+      );
+      innerRing.rotation.x = Math.PI / 2;
+      innerRing.position.y = 0.1;
+      group.add(innerRing);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.5, 0.5, 2.4, 32, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x35b7ff,
+          transparent: true,
+          opacity: 0.16,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      beam.position.y = 1.25;
+      group.add(beam);
+
+      const label = createRobotLabel("KAPEX");
+      label.position.set(0, 2.65, 0);
+      group.add(label);
+
+      return group;
+    }
+
+    function loadRobotModel() {
+      const loader = new GLTFLoader();
+      loader.load(
+        robotModelUrl,
+        (gltf) => {
+          const wrapper = new THREE.Group();
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model, true);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const targetHeight = 2.2;
+          const modelScale = targetHeight / (size.y || 1);
+
+          model.position.sub(center);
+          wrapper.scale.setScalar(modelScale);
+          wrapper.position.y = targetHeight / 2;
+          wrapper.add(model);
+          wrapper.traverse((object) => {
+            if (!object.isMesh) return;
+            object.castShadow = false;
+            object.frustumCulled = false;
+            if (object.material) {
+              object.material.emissive = object.material.emissive || new THREE.Color(0x000000);
+              object.material.emissiveIntensity = Math.max(object.material.emissiveIntensity || 0, 0.12);
+            }
+          });
+
+          robotMarker.add(wrapper);
+          addLog("KAPEX robot model loaded");
+        },
+        undefined,
+        () => {
+          addLog("KAPEX model unavailable, using marker");
+        }
+      );
+    }
+
+    function createRobotLabel(text) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 192;
+      canvas.height = 96;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "rgba(8, 12, 16, 0.86)";
+      context.strokeStyle = "#35b7ff";
+      context.lineWidth = 5;
+      drawRoundRect(context, 10, 14, 172, 60, 14);
+      context.fill();
+      context.stroke();
+      context.fillStyle = "#ffffff";
+      context.font = "700 34px Arial";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(text, 96, 45);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(2.6, 1.3, 1);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    function drawRoundRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    function mapGlobalToScene(x, y, z) {
+      const scaledX = x * state.scale;
+      const scaledZ = -y * state.scale;
+      const cos = Math.cos(state.yaw);
+      const sin = Math.sin(state.yaw);
+
+      return new THREE.Vector3(
+        scaledX * cos - scaledZ * sin + state.offset.x - state.modelCenter.x,
+        z * state.scale + state.offset.y - state.modelCenter.y,
+        scaledX * sin + scaledZ * cos + state.offset.z - state.modelCenter.z
+      );
+    }
+
+    function updateAllTransforms() {
+      updatePcdPoints();
+      updateRobotMarker();
+      updateOutput();
+    }
+
+    function updatePcdPoints() {
+      if (!pcdPoints || !pcdRawPositions) return;
+
+      const positions = pcdPoints.geometry.getAttribute("position");
+      for (let i = 0; i < positions.count; i += 1) {
+        const base = i * 3;
+        const point = mapGlobalToScene(
+          pcdRawPositions[base],
+          pcdRawPositions[base + 1],
+          pcdRawPositions[base + 2]
+        );
+        positions.setXYZ(i, point.x, point.y, point.z);
+      }
+      positions.needsUpdate = true;
+      pcdPoints.geometry.computeBoundingSphere();
+    }
+
+    function updateRobotMarker() {
+      robotMarker.visible = robotPose.active;
+      if (!robotPose.active) return;
+
+      robotMarker.position.copy(mapGlobalToScene(robotPose.x, robotPose.y, robotPose.z));
+      robotMarker.position.y += ROBOT_VISUAL_HEIGHT_OFFSET;
+      robotMarker.rotation.y = robotPose.ori - state.yaw + ROBOT_HEADING_OFFSET;
+    }
+
+    function handleKeyboard(event) {
+      if (event.target && event.target.tagName === "INPUT") return;
+
+      const boost = event.shiftKey ? 5 : event.altKey ? 0.2 : 1;
+      const move = state.step * boost;
+      const yawMove = state.yawStep * boost;
+      const scaleMove = state.scaleStep * boost;
+      let handled = true;
+
+      switch (event.key) {
+        case "ArrowLeft":
+          state.offset.x -= move;
+          break;
+        case "ArrowRight":
+          state.offset.x += move;
+          break;
+        case "ArrowUp":
+          state.offset.z -= move;
+          break;
+        case "ArrowDown":
+          state.offset.z += move;
+          break;
+        case "r":
+        case "R":
+          state.offset.y += move;
+          break;
+        case "f":
+        case "F":
+          state.offset.y -= move;
+          break;
+        case "q":
+        case "Q":
+          state.yaw -= yawMove;
+          break;
+        case "e":
+        case "E":
+          state.yaw += yawMove;
+          break;
+        case "z":
+        case "Z":
+          state.scale = Math.max(0.01, state.scale - scaleMove);
+          break;
+        case "x":
+        case "X":
+          state.scale += scaleMove;
+          break;
+        case "s":
+        case "S":
+          saveAlignment();
+          break;
+        case "c":
+        case "C":
+          copyAlignment();
+          break;
+        default:
+          handled = false;
+      }
+
+      if (!handled) return;
+      event.preventDefault();
+      syncInputs();
+      updateAllTransforms();
+    }
+
+    function applyInputs() {
+      state.offset.set(
+        numberOr(inputs.offsetX.value, 0),
+        numberOr(inputs.offsetY.value, 0),
+        numberOr(inputs.offsetZ.value, 0)
+      );
+      state.yaw = numberOr(inputs.yaw.value, 0);
+      state.scale = Math.max(0.01, numberOr(inputs.scale.value, 1));
+      state.step = Math.max(0.001, numberOr(inputs.step.value, 0.1));
+      syncInputs();
+      updateAllTransforms();
+    }
+
+    function syncInputs() {
+      inputs.offsetX.value = state.offset.x.toFixed(3);
+      inputs.offsetY.value = state.offset.y.toFixed(3);
+      inputs.offsetZ.value = state.offset.z.toFixed(3);
+      inputs.yaw.value = state.yaw.toFixed(4);
+      inputs.scale.value = state.scale.toFixed(4);
+      inputs.step.value = state.step.toFixed(3);
+    }
+
+    function resetAlignment() {
+      state.offset.set(
+        DEFAULT_ALIGNMENT.offset.x,
+        DEFAULT_ALIGNMENT.offset.y,
+        DEFAULT_ALIGNMENT.offset.z
+      );
+      state.yaw = DEFAULT_ALIGNMENT.yaw;
+      state.scale = DEFAULT_ALIGNMENT.scale;
+      state.step = 0.1;
+      syncInputs();
+      updateAllTransforms();
+      addLog("alignment reset");
+    }
+
+    function getAlignmentData() {
+      return {
+        scale: round(state.scale, 6),
+        yaw: round(state.yaw, 6),
+        offset: {
+          x: round(state.offset.x, 6),
+          y: round(state.offset.y, 6),
+          z: round(state.offset.z, 6)
+        }
+      };
+    }
+
+    function saveAlignment() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(getAlignmentData()));
+      copyState.textContent = "saved";
+      addLog("alignment saved to browser");
+      updateOutput();
+    }
+
+    async function copyAlignment() {
+      const text = JSON.stringify(getAlignmentData(), null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        copyState.textContent = "copied";
+        addLog("alignment copied");
+      } catch (error) {
+        copyState.textContent = "copy failed";
+        addLog("copy failed: " + error.message);
+      }
+    }
+
+    function loadSavedAlignment() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!saved) return;
+        state.scale = numberOr(saved.scale, 1);
+        state.yaw = numberOr(saved.yaw, 0);
+        state.offset.set(
+          numberOr(saved.offset && saved.offset.x, 0),
+          numberOr(saved.offset && saved.offset.y, 0),
+          numberOr(saved.offset && saved.offset.z, 0)
+        );
+        addLog("saved alignment loaded");
+      } catch (error) {
+        addLog("saved alignment ignored");
+      }
+    }
+
+    function updateOutput() {
+      output.textContent = JSON.stringify(getAlignmentData(), null, 2);
+    }
+
+    function addLog(text) {
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+      log.prepend(line);
+      while (log.children.length > 18) log.lastChild.remove();
+    }
+
+    function resizeScene() {
+      const rect = sceneHost.getBoundingClientRect();
+      renderer.setSize(Math.max(1, Math.floor(rect.width)), Math.max(1, Math.floor(rect.height)), false);
+      camera.aspect = rect.width / Math.max(1, rect.height);
+      camera.updateProjectionMatrix();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function numberOr(value, fallback) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : fallback;
+    }
+
+    function round(value, digits) {
+      const unit = Math.pow(10, digits);
+      return Math.round(value * unit) / unit;
+    }
+  </script>
+</body>
+</html>

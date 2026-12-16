@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KAPEX Janus Streaming</title>
+  <style>
+    :root {
+      --bg: #070a0e;
+      --panel: #0e151d;
+      --line: #263545;
+      --text: #edf5fb;
+      --muted: #8b9aa8;
+      --accent: #35b7ff;
+      --bad: #ff5a6a;
+      --good: #19c37d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      letter-spacing: 0;
+    }
+
+    .wrap {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 42px 1fr;
+      border: 1px solid var(--line);
+      background: #090f15;
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bad);
+    }
+
+    .dot.ready { background: var(--good); }
+
+    .stage {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      background: #020407;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #020407;
+    }
+
+    .message {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      pointer-events: none;
+    }
+
+    .message.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <span>KAPEX Camera</span>
+      <span class="status"><span id="dot" class="dot"></span><span id="status">Connecting Janus</span></span>
+    </div>
+    <div class="stage">
+      <video id="remoteVideo" autoplay playsinline muted controls></video>
+      <div id="message" class="message">Janus stream 준비 중...</div>
+    </div>
+  </div>
+
+  <!-- Janus보다 adapter.js를 먼저 로드 -->
+  <script src="/vendor/webrtc-adapter/adapter.js"></script>
+
+  <script src="/videoroom/janus.js"></script>
+
+  <script src="/videoroom/videoroom.js"></script>
+  <script>
+    const JANUS_CONFIG = <%- JSON.stringify(janus || {}) %>;
+
+    const janusWsPort = Number(JANUS_CONFIG.wsPort || 8989);
+
+    const mountPointId = Number(JANUS_CONFIG.mountPointId || 1);
+
+    // Janus ACL에 맞춰 localhost를 IPv4로 해석
+    const janusHost = window.location.hostname === "localhost" ? "127.0.0.1" : window.location.hostname;
+    const janusServer = "wss://" + janusHost + ":" + janusWsPort;
+    console.log("Janus Server: ",janusServer)
+    const dot = document.getElementById("dot");
+    const statusText = document.getElementById("status");
+    const message = document.getElementById("message");
+    const video = document.getElementById("remoteVideo");
+
+    function setStatus(text, ready) {
+      statusText.textContent = text;
+      dot.classList.toggle("ready", Boolean(ready));
+    }
+
+    function setMessage(text, visible) {
+      message.textContent = text;
+      message.classList.toggle("hidden", !visible);
+    }
+
+    if (typeof Janus === "undefined" || typeof createVideoRoomClient === "undefined") {
+      setStatus("Janus JS missing", false);
+      setMessage("/videoroom/janus.js 또는 /videoroom/videoroom.js 파일을 확인하세요.", true);
+    } else {
+      setMessage("Janus 연결 중...\n" + janusServer + "\nmountpoint id=" + mountPointId, true);
+
+      const connectTimeout = window.setTimeout(() => {
+        if (!video.srcObject) {
+          setStatus("Janus pending", false);
+          setMessage(
+            "Janus 연결 대기 중입니다.\n" +
+            "1) 브라우저에서 " + janusServer + " 인증서 예외를 허용했는지 확인\n" +
+            "2) Janus ws_acl에 현재 접속 IP가 허용됐는지 확인\n" +
+            "3) /etc/janus Streaming mountpoint id=" + mountPointId + " 설정 확인",
+            true
+          );
+        }
+      }, 8000);
+
+      createVideoRoomClient({ debug: "all" })
+        .then((client) => client.createSession(janusServer))
+        .then((session) => {
+          window.clearTimeout(connectTimeout);
+          setStatus("Watching stream " + mountPointId, false);
+          return session.watch(mountPointId, {
+            mediaOptions: {
+              media: {
+                audioSend: false,
+                audioRecv: false,
+                videoSend: false,
+                videoRecv: true,
+                data: false
+              }
+            }
+          });
+        })
+        .then((subscriber) => {
+          subscriber.onTrackAdded((track) => {
+            if (track.kind !== "video") return;
+            video.srcObject = new MediaStream([track]);
+            video.play().catch(() => {});
+            window.clearTimeout(connectTimeout);
+            setStatus("Live", true);
+            setMessage("", false);
+          });
+
+          subscriber.onTrackRemoved(() => {
+            video.srcObject = null;
+            setStatus("Track removed", false);
+            setMessage("영상 트랙이 종료되었습니다.", true);
+          });
+        })
+        .catch((error) => {
+          window.clearTimeout(connectTimeout);
+          console.error(error);
+          setStatus("Janus failed", false);
+          setMessage(String(error && error.message ? error.message : error), true);
+        });
+    }
+  </script>
+</body>
+</html>
