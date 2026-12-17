@@ -23,10 +23,6 @@ const robotModelUrl = "/models/KAPEX1p5_flat_foot_joint.glb";
 const navigationBySocket = new Map();
 const navigationLifetime = { global: null, local: 900, velocity: 750 };
 
-function dashboardRobotName(name) {
-  return name === "g1" ? "kapex" : name;
-}
-
 function navigationUpdates(content) {
   const updates = {};
   const mapPoint = (point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
@@ -219,7 +215,7 @@ tcpserver.on("connection", function(socket) {
         case "CONNECT":
           if (pool.includes(socket) || !d.content || typeof d.content.lk !== "string" || !d.content.lk) break;
           pool.push(socket);
-          robotNames.push(dashboardRobotName(d.content.lk));
+          robotNames.push(d.content.lk);
           console.log(pool.findIndex((item) => item === socket));
           console.log(robotNames);
           emitRobotState();
@@ -229,7 +225,6 @@ tcpserver.on("connection", function(socket) {
           break;
         case "STATUS":
           try {
-            d.content.lk = dashboardRobotName(d.content.lk);
             io.emit("message", JSON.stringify(d.content));
             if (d.content.navstatus === "CANCELED" && lastNavigationStatus !== "CANCELED") {
               io.emit("goal_cancelled", { robot: d.content.lk });

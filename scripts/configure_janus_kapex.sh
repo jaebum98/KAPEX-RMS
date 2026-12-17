@@ -73,10 +73,10 @@ ws_path.write_text(ws)
 stream_path = Path("/etc/janus/janus.plugin.streaming.jcfg")
 stream = stream_path.read_text()
 
-g1_block = '''g1-camera: {
+kapex_block = '''kapex-camera: {
 \ttype = "rtp"
 \tid = 1
-\tdescription = "G1 H264 camera stream"
+\tdescription = "KAPEX H.264 camera stream"
 \taudio = false
 \tvideo = true
 \tvideoport = 5004
@@ -86,19 +86,17 @@ g1_block = '''g1-camera: {
 }
 '''
 
-# 기본 RTP 샘플을 교체해 mountpoint ID 1의 중복을 피합니다.
-stream = re.sub(
-    r"rtp-sample:\s*\{.*?\n\}\n",
-    g1_block,
-    stream,
-    count=1,
-    flags=re.DOTALL,
+# ID 1을 사용하는 기존 mountpoint를 교체합니다.
+mountpoint = re.compile(
+    r"^(?P<name>[\w-]+)[ \t]*:[ \t]*\{[^\n]*\n.*?^\}[ \t]*(?:\n|$)",
+    re.MULTILINE | re.DOTALL,
 )
+camera_id = re.compile(r"^[ \t]*id[ \t]*=[ \t]*1[ \t]*(?:;[ \t]*)?(?:[#/].*)?$", re.MULTILINE)
+for block in reversed(list(mountpoint.finditer(stream))):
+    if block["name"] == "kapex-camera" or camera_id.search(block[0]):
+        stream = stream[:block.start()] + stream[block.end():]
 
-if "g1-camera:" not in stream:
-    stream += "\n\n" + g1_block
-
-stream_path.write_text(stream)
+stream_path.write_text(stream.rstrip() + "\n\n" + kapex_block)
 PY
 
 if command -v systemctl >/dev/null 2>&1; then
@@ -107,7 +105,7 @@ else
   service janus restart
 fi
 
-echo "Janus G1 configuration complete."
+echo "Janus KAPEX configuration complete."
 echo "Allowed WebSocket clients: 127.*, 172.17.* and ${LAN_ACL_PREFIX}*"
 echo "Janus WSS URL: wss://<control-pc-ip>:8989"
 echo "Streaming mountpoint: id=1, H264 RTP input on UDP 5004"

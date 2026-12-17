@@ -1,10 +1,10 @@
 # Janus Streaming용 H.264 RTP 입력 예시입니다.
-g1-camera: {
+kapex-camera: {
   type = "rtp"
 
   id = 1
 
-  description = "G1 Camera"
+  description = "KAPEX Camera"
 
   audio = false
   video = true

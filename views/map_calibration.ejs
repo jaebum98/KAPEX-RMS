@@ -579,7 +579,7 @@
       socket.on("message", (msg) => {
         try {
           const data = JSON.parse(msg);
-          if (data.lk !== "g1" && data.lk !== "kapex") return;
+          if (data.lk !== "kapex") return;
           if (data.pose_valid === false) {
             robotPose.active = false;
             robotDot.classList.remove("ready");

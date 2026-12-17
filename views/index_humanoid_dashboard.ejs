@@ -133,22 +133,24 @@
     .dashboard {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 390px;
-      grid-template-rows: 900px minmax(390px, auto);
+      grid-template-rows: clamp(340px, 43vh, 520px) minmax(390px, auto);
       gap: 16px;
       padding: 16px;
       align-items: start;
     }
 
+    .map-panel,
+    .video-panel {
+      grid-row: 1;
+      align-self: stretch;
+    }
+
     .map-panel {
       grid-column: 1;
-      grid-row: 1;
-      height: 880px;
     }
 
     .video-panel {
       grid-column: 2;
-      grid-row: 1;
-      height: 880px;
       overflow: hidden;
     }
 
@@ -603,19 +605,11 @@
       .brand { min-width: 0; }
       .dashboard {
         grid-template-columns: 1fr;
-        grid-template-rows: 420px 320px auto auto;
+        grid-template-rows: 340px 260px auto auto;
         padding: 10px;
       }
-      .map-panel {
-        grid-column: auto;
-        grid-row: auto;
-        height: 420px;
-      }
-      .video-panel {
-        grid-column: auto;
-        grid-row: auto;
-        height: 320px;
-      }
+      .map-panel,
+      .video-panel,
       .control-panel,
       .side-stack {
         grid-column: auto;
@@ -650,13 +644,7 @@
         grid-template-columns: 1fr;
       }
       .dashboard {
-        grid-template-rows: 360px 260px auto auto;
-      }
-      .map-panel {
-        height: 360px;
-      }
-      .video-panel {
-        height: 260px;
+        grid-template-rows: 300px 220px auto auto;
       }
       .panel-head {
         padding: 0 10px;
